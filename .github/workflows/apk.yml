@@ -1,39 +1,63 @@
+
 name: Build APK
+
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - 'index.html'
+      - '.github/workflows/apk.yml'
+
+permissions:
+  contents: read
+
 jobs:
   apk:
     runs-on: ubuntu-latest
+
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
         with:
           node-version: 22
-      - uses: actions/setup-java@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 21
-      - name: Prepare offline web files
+
+      - name: Prepare website
         run: |
           mkdir -p app/www/lib
           cp index.html app/www/
-          cd app/www
-          for url in $(grep -o 'https://[^"]*\.js' index.html); do
-            f=$(basename "$url")
-            curl -fsSL "$url" -o "lib/$f"
-            sed -i "s#$url#lib/$f#" index.html
-          done
-      - name: Build Android app
+
+          while IFS= read -r url; do
+            file=$(basename "$url")
+            curl -fL "$url" -o "app/www/lib/$file"
+            sed -i "s|$url|lib/$file|g" app/www/index.html
+          done < <(grep -oE 'https://[^"]+\.js' index.html | sort -u)
+
+      - name: Install Capacitor
         run: |
           cd app
           npm init -y
           npm install @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
           npx cap init "Jungle Drive" com.sahil.jungledrive --web-dir www
           npx cap add android
-          cd android
+
+      - name: Build APK
+        run: |
+          cd app/android
           chmod +x gradlew
           ./gradlew assembleDebug
-      - uses: actions/upload-artifact@v4
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
         with:
           name: JungleDrive-APK
           path: app/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
