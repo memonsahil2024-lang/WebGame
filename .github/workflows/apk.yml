@@ -6,6 +6,7 @@ on:
   push:
     paths:
       - 'index.html'
+      - 'icon.png'
       - '.github/workflows/apk.yml'
 
 permissions:
@@ -41,13 +42,17 @@ jobs:
             sed -i "s|$url|lib/$file|g" app/www/index.html
           done < <(grep -oE 'https://[^"]+\.js' index.html | sort -u)
 
-      - name: Install Capacitor
+      - name: Install Capacitor and assets
         run: |
           cd app
           npm init -y
           npm install @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
+          npm install --save-dev @capacitor/assets
           npx cap init "Jungle Drive" com.sahil.jungledrive --web-dir www
           npx cap add android
+          mkdir -p resources
+          cp ../icon.png resources/icon.png
+          npx capacitor-assets generate --android
 
       - name: Build APK
         run: |
