@@ -38,6 +38,13 @@ button.on{border-color:var(--hot);box-shadow:0 0 18px var(--hot),inset 0 0 14px 
 </style>
 </head>
 <body>
+<style>
+#loader{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:#08120d;color:#eef3ea;text-align:center;transition:opacity .6s}
+#loader b{font:700 clamp(22px,7vw,44px) system-ui;letter-spacing:.3em;padding-left:.3em;white-space:nowrap}
+#loader span{font:500 clamp(10px,2.8vw,14px) system-ui;letter-spacing:.3em;padding-left:.3em;color:#d6b575}
+#loader.done{opacity:0;pointer-events:none}
+</style>
+<div id="loader" role="status"><b>JUNGLE DRIVE</b><span>BUILDING THE EXPEDITION</span></div>
 <div id="stage"><p id="msg">Loading 3D scene…</p>
 <div class="top">
 <button id="view">Camera</button><button id="lights" class="on">Lights</button><button id="storm" class="on">Rain</button><button id="horn">Horn</button><button id="sound" class="on">Sound</button><button id="quality" class="on">HD</button>
@@ -54,10 +61,11 @@ button.on{border-color:var(--hot);box-shadow:0 0 18px var(--hot),inset 0 0 14px 
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/objects/Reflector.js"></script>
 <script>
-(()=>{
+setTimeout(()=>{
+const born=Date.now();let shown=0;
 const $=id=>document.getElementById(id),stage=$('stage');
 let R;
-try{R=new THREE.WebGLRenderer({antialias:true})}catch(e){$('msg').textContent='The 3D scene could not start. Check your connection, or try another browser.';return}
+try{R=new THREE.WebGLRenderer({antialias:true})}catch(e){$('loader').classList.add('done');$('msg').textContent='The 3D scene could not start. Check your connection, or try another browser.';return}
 $('msg').remove();stage.prepend(R.domElement);
 R.setPixelRatio(Math.min(devicePixelRatio||1,2));R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
 const S=new THREE.Scene(),cam=new THREE.PerspectiveCamera(50,1,.1,600);
@@ -365,9 +373,9 @@ const u=fog.uniforms;u.inv.value.multiplyMatrices(cam.matrixWorld,cam.projection
 engine(v);wind.value=t;splash.visible=storm;
 if(run&&storm){for(let i=0;i<50;i++){const k=(Math.random()*SN|0)*3,x=px+Math.random()*24-12,z=trail(x)+Math.random()*6-3;spl[k]=x;spl[k+1]=Math.max(.02,H(x,z))+.04;spl[k+2]=z}splG.attributes.position.needsUpdate=true}
 for(const m of shafts){const x=px+wrap(m.userData.x-px);m.position.set(x,8,trail(x)+m.userData.z)}
-grade.uniforms.t.value=t;grade.uniforms.boost.value=boost;comp.render()}
+grade.uniforms.t.value=t;grade.uniforms.boost.value=boost;comp.render();if(++shown>2&&Date.now()-born>2200)$('loader').classList.add('done')}
 requestAnimationFrame(frame);
-})();
+},80);
 </script>
 
 </body>
